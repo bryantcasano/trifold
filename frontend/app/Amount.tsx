@@ -7,7 +7,15 @@ export function minor(s: string) {
 function decimal(v: bigint) {
   return String(v / 100n) + "." + String(v % 100n).padStart(2, "0");
 }
-export default function Amount({ initial }: { initial: string }) {
+export default function Amount({
+  initial,
+  busy,
+  expense,
+}: {
+  initial: string;
+  busy: boolean;
+  expense: boolean;
+}) {
   const [text, set] = useState(initial),
     [left, hold] = useState(0n),
     [op, operator] = useState(""),
@@ -57,27 +65,33 @@ export default function Amount({ initial }: { initial: string }) {
   }
   return (
     <>
-      <small>
-        {op
-          ? decimal(left) + " " + op + "   ·   Press = before saving"
-          : "Amount · PHP"}
-      </small>
-      <input
-        aria-label="Amount in PHP"
-        inputMode="decimal"
-        name="amount"
-        placeholder="₱0.00"
-        required
-        pattern={op ? "a^" : "[0-9]{1,10}([.][0-9]{1,2})?"}
-        title={
-          op ? "Finish the calculation with =" : "Use up to two decimal places"
-        }
-        value={text}
-        onChange={(e) => {
-          if (/^\d{0,10}(\.\d{0,2})?$/.test(e.target.value))
-            set(e.target.value);
-        }}
-      />
+      <div className="pair">
+        <span>
+          {op
+            ? decimal(left) + " " + op + "   ·   Press = before saving"
+            : "PHP"}
+        </span>
+        <input
+          id="amount"
+          className={expense ? "red" : "blue"}
+          aria-label="Amount in PHP"
+          inputMode="decimal"
+          name="amount"
+          placeholder="0.00"
+          required
+          pattern={op ? "a^" : "[0-9]{1,10}([.][0-9]{1,2})?"}
+          title={
+            op
+              ? "Finish the calculation with ="
+              : "Use up to two decimal places"
+          }
+          value={text}
+          onChange={(e) => {
+            if (/^\d{0,10}(\.\d{0,2})?$/.test(e.target.value))
+              set(e.target.value);
+          }}
+        />
+      </div>
       {error && <p role="alert">{error}</p>}
       <div className="pad">
         {[..."789÷456×123−.0⌫+C="].map((v) => (
@@ -85,6 +99,9 @@ export default function Amount({ initial }: { initial: string }) {
             {v}
           </button>
         ))}
+        <button disabled={busy} className="primary" aria-label="Confirm">
+          ✓
+        </button>
       </div>
     </>
   );

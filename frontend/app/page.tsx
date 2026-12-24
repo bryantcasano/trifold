@@ -42,14 +42,15 @@ const dateText = (s: string, opts: Intl.DateTimeFormatOptions) =>
     timeZone: "UTC",
   });
 const url = "/api/v1/";
-const icons: Record<string, string> = {
-  "Food & Dining": "🍴",
-  Transport: "🚙",
-  Groceries: "🛒",
-  Transfer: "⇄",
-  Salary: "💵",
-  Shopping: "🛍️",
-};
+import { Icon, Badge, color } from "./Icons";
+function price(n: bigint) {
+  return (
+    <span className={"num " + (n < 0n ? "red" : "blue")}>
+      {n > 0n ? "+" : ""}
+      {php(n)}
+    </span>
+  );
+}
 export default function Page() {
   const [data, set] = useState<Data>(),
     [id, select] = useState(""),
@@ -64,6 +65,10 @@ export default function Page() {
     [view, show] = useState("Transactions"),
     [flow, toggle] = useState(false),
     [compact, phone] = useState(false);
+  const [panel, popup] = useState(""),
+    [limit, setLimit] = useState(""),
+    [category, choose] = useState(""),
+    [tab, setTab] = useState("");
   const touch = useRef([0, 0]);
   const [undo, remember] = useState<{ t: Entry; rev: number } | null>(null);
   async function load() {
@@ -175,7 +180,7 @@ export default function Page() {
     .filter((t) => (all || value(t)) && t.effective_date.startsWith(month))
     .sort((a, b) => b.effective_date.localeCompare(a.effective_date));
   const shown = rows.filter((t) =>
-    [t.category || "Transfer", t.notes]
+    [t.category || "Transfer", t.notes, t.effective_date]
       .join(" ")
       .toLowerCase()
       .includes(query.toLowerCase()),
@@ -195,6 +200,8 @@ export default function Page() {
     </option>
   ));
   function edit(t: Entry | null) {
+    popup("");
+    choose(t?.category || expenses[0]);
     rekey(crypto.randomUUID());
     open(t);
     type(t?.kind || "EXPENSE");
@@ -214,7 +221,7 @@ export default function Page() {
         kind,
         amount_minor: String(amount),
         wallet_id: f.get("wallet"),
-        category: f.get("category"),
+        category: kind === "TRANSFER" ? null : category,
         destination_wallet_id: f.get("destination"),
         notes: f.get("notes"),
         effective_date: f.get("date"),
@@ -297,6 +304,7 @@ export default function Page() {
         }),
       });
       if (!res.ok) throw Error();
+      popup("");
       await load();
     } catch {
       alert("Budget not confirmed. Check the limit and refresh.");
@@ -304,30 +312,44 @@ export default function Page() {
       wait(false);
     }
   }
-  const tabs = ["Home", "Transactions", "Budgets", "Account"];
-  const navigation = tabs.map((v) => (
+
+  const monthTitle = dateText(month + "-01", {
+    month: "long",
+    year: "numeric",
+  });
+  function navButton(v: string) {
+    return (
+      <button
+        key={v}
+        className={view === v ? "on" : ""}
+        onClick={() => {
+          show(v);
+          window.scrollTo(0, 0);
+        }}
+      >
+        <Icon name={v} />
+        {v}
+      </button>
+    );
+  }
+  const sum = wallets.reduce((s, x) => s + BigInt(x.balance_minor), 0n);
+  const overview = [
+    ...wallets,
+    { id: "all", name: "All wallets", balance_minor: String(sum) },
+  ].map((x) => (
     <button
-      key={v}
-      className={view === v ? "active" : ""}
-      onClick={() => {
-        show(v);
-        window.scrollTo(0, 0);
-      }}
-    >
-      {v}
-    </button>
-  ));
-  const overview = wallets.map((x) => (
-    <button
-      className={wallet.id === x.id ? "active" : ""}
+      className="row"
       key={x.id}
       onClick={() => {
         select(x.id);
         show("Transactions");
+        popup("");
+        window.scrollTo(0, 0);
       }}
     >
-      {x.name}
-      <b>{php(BigInt(x.balance_minor))}</b>
+      <Badge />
+      <b className="grow">{x.name}</b>
+      {price(BigInt(x.balance_minor))}
     </button>
   ));
   const delta = balance(shift(1)) - balance(month);
@@ -335,19 +357,165 @@ export default function Page() {
     .filter((t) => t.kind === "INCOME")
     .reduce((a, t) => a + value(t), 0n);
   const status = data.mode === "demo" ? "Demo · Sample data" : "Google Sheets";
-  return (
-    <div className={compact ? "shell compact" : "shell"}>
-      <aside>
-        <img src="/trifold.svg" alt="Trifold" width="145" />
-        <small>{status} · PHP</small>
-        <button className="action" onClick={() => edit(null)}>
-          ＋ Add transaction
+
+  const chart = (
+    <section>
+      <h3 className="row">Spending by category</h3>
+      <div className="pair">
+        Total expenses<b>{php(total)}</b>
+      </div>
+      {spend.map(({ cat, n }) => (
+        <div className="row" key={cat}>
+          <Badge name={cat} />
+          <div className="grow">
+            {cat}
+            <div className="track">
+              <div
+                style={{
+                  background: color(cat),
+                  width: Number((n * 10000n) / total) / 100 + "%",
+                }}
+              />
+            </div>
+          </div>
+          {php(n)}
+        </div>
+      ))}
+    </section>
+  );
+  const settings = (
+    <>
+      <button className="row" onClick={() => popup("My wallets")}>
+        <Badge />
+        <b className="grow">Wallets</b>›
+      </button>
+      <button
+        className="row"
+        onClick={() => {
+          edit(null);
+          type("TRANSFER");
+        }}
+      >
+        <Badge name="Transfer" />
+        <b className="grow">Transfer</b>›
+      </button>
+      <button
+        className="row"
+        onClick={() => {
+          toggle(!flow);
+          popup("");
+        }}
+      >
+        <Badge name="Budgets" />
+        <b className="grow">Overview</b>
+        {flow ? "Inflow / outflow" : "Balances"}
+      </button>
+      {data.mode === "google" && (
+        <button
+          className="wide"
+          onClick={async () => {
+            const r = await fetch(url + "logout", { method: "POST" });
+            if (r.ok) location.reload();
+            else alert("Logout failed");
+          }}
+        >
+          Sign out
         </button>
-        {navigation}
-        <h4>Wallets</h4>
-        {overview}
-        <button onClick={() => phone(true)}>Mobile view ↗</button>
-      </aside>
+      )}
+    </>
+  );
+  function entries(list: Entry[]) {
+    const days = new Map<string, Entry[]>();
+    for (const t of list) {
+      const day = t.effective_date;
+      if (!days.has(day)) days.set(day, []);
+      days.get(day)!.push(t);
+    }
+    if (!list.length)
+      return (
+        <section className="empty">
+          {query ? "No matching transactions" : "No transactions this month"}
+        </section>
+      );
+    return Array.from(days, ([day, items]) => (
+      <section key={day}>
+        <div className="row day">
+          <strong>{day.slice(-2)}</strong>
+          <div className="grow">
+            {dateText(day, { weekday: "long" })}
+            <small>{monthTitle}</small>
+          </div>
+          {price(items.reduce((a, t) => a + value(t), 0n))}
+        </div>
+        {items.map((t) => {
+          const source = wallets.find((x) => x.id === t.wallet_id)?.name;
+          return (
+            <button key={t.id} className="row" onClick={() => edit(t)}>
+              <Badge name={t.category || "Transfer"} />
+              <span className="grow">
+                <b>
+                  {t.category ||
+                    (all
+                      ? "Transfer"
+                      : value(t) > 0n
+                        ? "Transfer in"
+                        : "Transfer out")}
+                </b>
+                <small>
+                  {t.kind === "TRANSFER"
+                    ? source +
+                      " → " +
+                      wallets.find((x) => x.id === t.destination_wallet_id)
+                        ?.name
+                    : t.notes || source}
+                </small>
+              </span>
+              {all && t.kind === "TRANSFER"
+                ? php(BigInt(t.amount_minor))
+                : price(value(t))}
+            </button>
+          );
+        })}
+      </section>
+    ));
+  }
+  function findEntries() {
+    search("");
+    popup("Search");
+  }
+  const report = (
+    <button className="wide" onClick={() => popup("Report")}>
+      View report
+    </button>
+  );
+  const monthly = view === "Transactions" || view === "Budgets";
+  return (
+    <div id="app" className={compact ? "mobile" : ""}>
+      <div id="rail">
+        <section>
+          <div className="brand">
+            <Icon name="wallet" />
+            My wallets
+          </div>
+          <button className="primary" onClick={() => edit(null)}>
+            <Icon name="Add" />
+            Add entry
+          </button>
+          {["Transactions", "Home", "Budgets", "Account"].map(navButton)}
+          <button onClick={findEntries}>
+            <Icon name="search" />
+            Search
+          </button>
+          <button onClick={() => popup("Report")}>
+            <Icon name="calendar" />
+            Report
+          </button>
+        </section>
+        <section>
+          <button onClick={() => phone(true)}>Mobile view ↗</button>
+          <div className="foot">{status} · PHP</div>
+        </section>
+      </div>
       <main
         onTouchStart={(e) => {
           touch.current = [e.touches[0].clientX, e.touches[0].clientY];
@@ -355,6 +523,7 @@ export default function Page() {
         onTouchEnd={(e) => {
           const dx = e.changedTouches[0].clientX - touch.current[0];
           if (
+            monthly &&
             Math.abs(dx) > 75 &&
             Math.abs(dx) >
               2 * Math.abs(e.changedTouches[0].clientY - touch.current[1])
@@ -363,95 +532,78 @@ export default function Page() {
         }}
       >
         {compact && (
-          <button onClick={() => phone(false)}>← Desktop view</button>
+          <button className="mobileSwitch" onClick={() => phone(false)}>
+            ← Desktop view
+          </button>
         )}
         <header>
-          <div className="line tools">
-            <div>
-              <select
-                aria-label="Wallet"
-                value={wallet.id}
-                onChange={(e) => select(e.target.value)}
-              >
-                <option value="all">All wallets</option>
-                {options}
-              </select>
-              <h2>{php(BigInt(wallet.balance_minor))}</h2>
+          <div className="flex">
+            <button className="grow" onClick={() => popup("My wallets")}>
+              <div className="flex walletPicker">
+                <Badge />
+                <div>
+                  {wallet.name} ▾<h3>{php(BigInt(wallet.balance_minor))}</h3>
+                </div>
+              </div>
+            </button>
+            <button aria-label="Search" onClick={findEntries}>
+              <Icon name="search" />
+            </button>
+            <label className="date">
+              <Icon name="calendar" />
+              <input
+                aria-label="Select month"
+                type="month"
+                value={month}
+                onChange={(e) => {
+                  if (e.target.value) period(e.target.value);
+                }}
+              />
+            </label>
+            <button aria-label="Options" onClick={() => popup("Options")}>
+              <Icon name="more" />
+            </button>
+          </div>
+          {monthly && (
+            <div className="tabs">
+              {[-1, 0, 1].map((i) => (
+                <button
+                  key={i}
+                  className={i ? "" : "on"}
+                  title={i ? "Change month" : "Return to this month"}
+                  onClick={() => period(i ? shift(i) : today().slice(0, 7))}
+                >
+                  {dateText(shift(i) + "-01", {
+                    month: "long",
+                    year: i ? undefined : "numeric",
+                  }).toUpperCase()}
+                </button>
+              ))}
             </div>
-            <input
-              aria-label="Month"
-              type="month"
-              value={month}
-              onChange={(e) => {
-                if (e.currentTarget.value) period(e.currentTarget.value);
-              }}
-            />
-            <input
-              aria-label="Search"
-              placeholder="Search entries"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-          </div>
-          <div className="months">
-            {[-1, 0, 1].map((i) => (
-              <button
-                key={i}
-                title={i ? "Change month" : "Return to this month"}
-                onClick={() => period(i ? shift(i) : today().slice(0, 7))}
-              >
-                {dateText(shift(i) + "-01", {
-                  month: "short",
-                  year: i ? undefined : "numeric",
-                })}
-              </button>
-            ))}
-          </div>
+          )}
         </header>
         {draft === undefined && notice && <p role="alert">{notice}</p>}
         {undo && (
-          <button disabled={busy} onClick={restore}>
+          <button id="toast" disabled={busy} onClick={restore}>
             Transaction deleted <b>Undo</b>
           </button>
         )}
         {view === "Home" ? (
-          <section>
-            <h3 className="line">Wallets</h3>
-            {overview}
-            <button
-              onClick={() => {
-                select("all");
-                show("Transactions");
-              }}
-            >
-              All wallets{" "}
-              <b>
-                {php(wallets.reduce((s, x) => s + BigInt(x.balance_minor), 0n))}
-              </b>
-            </button>
-          </section>
+          <>
+            <section>
+              <h3 className="row">Total balance {price(sum)}</h3>
+              {overview}
+            </section>
+            {report}
+          </>
         ) : view === "Account" ? (
           <section>
-            <h3 className="line">{status} · Manila</h3>
-            <button onClick={() => toggle(!flow)}>
-              Overview <b>{flow ? "Inflow / outflow" : "Balances"} ↻</b>
-            </button>
-            <button onClick={() => edit(null)}>New entry</button>
-            {data.mode === "google" && (
-              <button
-                onClick={async () => {
-                  const r = await fetch(url + "logout", { method: "POST" });
-                  if (r.ok) location.reload();
-                  else alert("Logout failed");
-                }}
-              >
-                Sign out
-              </button>
-            )}
+            <h3 className="row">Account · {status}</h3>
+            {settings}
           </section>
         ) : view === "Budgets" ? (
           <section>
-            <h3 className="line">Monthly budgets · All wallets</h3>
+            <h3 className="row">Budgets · All wallets</h3>
             {expenses.map((cat) => {
               const n = transactions
                 .filter(
@@ -464,174 +616,111 @@ export default function Page() {
                   (b) => b.category === cat && b.start.startsWith(month),
                 )?.amount_minor || "0",
               );
+              const percent = cap
+                ? Math.round((Number(n) * 100) / Number(cap))
+                : 0;
               return (
-                <form
-                  className="limit"
-                  key={cat + month + cap}
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void budget(
-                      cat,
-                      String(new FormData(e.currentTarget).get("cap")),
-                    );
+                <button
+                  key={cat}
+                  className="row"
+                  onClick={() => {
+                    setLimit(cat);
+                    popup("Monthly limit");
                   }}
                 >
-                  <div className="line">
+                  <Badge name={cat} />
+                  <div className="grow">
                     <b>{cat}</b>
-                    <span className={cap && n > cap ? "red" : ""}>
-                      {php(n)} spent
-                    </span>
+                    <small>
+                      {php(n)} of {php(cap)}
+                    </small>
+                    <div className="track">
+                      <div
+                        style={{
+                          background:
+                            n > cap
+                              ? "#de3945"
+                              : percent > 80
+                                ? "orange"
+                                : "#0aaf55",
+                          width: Math.min(100, percent) + "%",
+                        }}
+                      />
+                    </div>
                   </div>
-                  {cap > 0n && (
-                    <>
-                      <progress max="100" value={Number((n * 100n) / cap)} />
-                      <small>{php(cap - n)} remaining</small>
-                    </>
-                  )}
-                  <div className="line">
-                    <input
-                      aria-label={cat + " monthly limit"}
-                      name="cap"
-                      required
-                      pattern="[0-9]{1,10}([.][0-9]{1,2})?"
-                      inputMode="decimal"
-                      placeholder="PHP monthly limit"
-                      defaultValue={cap ? (Number(cap) / 100).toFixed(2) : ""}
-                    />
-                    <button disabled={busy}>Save</button>
-                  </div>
-                </form>
+                  <b className={cap && n > cap ? "red" : ""}>
+                    {cap ? percent + "%" : "Set limit"}
+                  </b>
+                </button>
               );
             })}
           </section>
         ) : (
           <>
-            <section>
-              {flow ? (
-                <>
-                  <div className="line">
-                    Inflow
-                    <b className="blue">
-                      {php(
-                        rows.reduce(
+            <section className="summary">
+              <div className="pair">
+                {flow ? "Inflow" : "Opening balance"}
+                <b>
+                  {price(
+                    flow
+                      ? rows.reduce(
                           (s, t) => s + (value(t) > 0n ? value(t) : 0n),
                           0n,
-                        ),
-                      )}
-                    </b>
-                  </div>
-                  <div className="line">
-                    Outflow
-                    <b className="red">
-                      {php(
-                        rows.reduce(
-                          (s, t) => s + (value(t) < 0n ? -value(t) : 0n),
-                          0n,
-                        ),
-                      )}
-                    </b>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="line">
-                    Opening balance<b>{php(balance(month))}</b>
-                  </div>
-                  <div className="line">
-                    Ending balance<b>{php(balance(shift(1)))}</b>
-                  </div>
-                </>
-              )}
-              <div className="line">
-                Net change
-                <b className={delta < 0n ? "red" : "blue"}>{php(delta)}</b>
+                        )
+                      : balance(month),
+                  )}
+                </b>
               </div>
-              <a href="#report">View report</a>
+              <div className="pair">
+                {flow ? "Outflow" : "Ending balance"}
+                <b>
+                  {price(
+                    flow
+                      ? rows.reduce(
+                          (s, t) => s + (value(t) < 0n ? value(t) : 0n),
+                          0n,
+                        )
+                      : balance(shift(1)),
+                  )}
+                </b>
+              </div>
+              <div className="pair">
+                <span />
+                <div className="net" aria-label="Net change">
+                  {price(delta)}
+                </div>
+              </div>
+              {report}
             </section>
-            {!shown.length && (
-              <section className="line">No matching transactions</section>
-            )}
-            {Array.from(new Set(shown.map((t) => t.effective_date))).map(
-              (day) => {
-                const items = shown.filter((t) => t.effective_date === day);
-                return (
-                  <section key={day}>
-                    <div className="line">
-                      <strong>{day.slice(-2)}</strong>
-                      <div className="grow">
-                        {dateText(day, { weekday: "long" })}
-                        <small>
-                          {dateText(day, { month: "long", year: "numeric" })}
-                        </small>
-                      </div>
-                      <b>{php(items.reduce((a, t) => a + value(t), 0n))}</b>
-                    </div>
-                    {items.map((t) => (
-                      <button key={t.id} onClick={() => edit(t)}>
-                        <i>{icons[t.category || "Transfer"] || "•"}</i>
-                        <span className="grow">
-                          {t.category || "Transfer"}
-                          <small>
-                            {t.kind === "TRANSFER"
-                              ? wallets.find((x) => x.id === t.wallet_id)
-                                  ?.name +
-                                " → " +
-                                wallets.find(
-                                  (x) => x.id === t.destination_wallet_id,
-                                )?.name
-                              : t.notes}
-                          </small>
-                        </span>
-                        <b className={value(t) < 0n ? "red" : "blue"}>
-                          {php(
-                            all && t.kind === "TRANSFER"
-                              ? BigInt(t.amount_minor)
-                              : value(t),
-                          )}
-                        </b>
-                      </button>
-                    ))}
-                  </section>
-                );
-              },
-            )}
+            {entries(rows)}
           </>
         )}
-        <small className="demo">Trifold · {status} · Manila</small>
+        <div className="foot">{status} · PHP · Manila</div>
       </main>
-      <section id="report">
-        <h3>Monthly spending</h3>
-        <small>
-          {wallet.name} · {month}
-        </small>
-        <h2>{php(total)}</h2>
-        <div className="line">
-          Income<b className="blue">{php(income)}</b>
-        </div>
-        <div className="line">
-          Income less expenses<b>{php(income - total)}</b>
-        </div>
-        {spend.map(({ cat, n }) => (
-          <div key={cat}>
-            <div className="line">
-              {cat}
-              <b>{php(n)}</b>
-            </div>
-            <progress max="100" value={Number((n * 100n) / total)} />
+      <aside>
+        <section>
+          <div className="muted">
+            {monthTitle} · {wallet.name}
           </div>
-        ))}
-        <small>Transfers excluded</small>
-      </section>
+          {chart}
+        </section>
+        <section>
+          <h3 className="row">Wallet balances</h3>
+          {overview}
+        </section>
+      </aside>
       <nav>
-        {navigation.slice(0, 2)}
+        {navButton("Home")}
+        {navButton("Transactions")}
         <button
           aria-label="New transaction"
-          className="fab action"
+          className="plus"
           onClick={() => edit(null)}
         >
-          ＋
+          <Icon name="Add" />
         </button>
-        {navigation.slice(2)}
+        {navButton("Budgets")}
+        {navButton("Account")}
       </nav>
       {draft !== undefined && (
         <dialog
@@ -641,48 +730,85 @@ export default function Page() {
           onCancel={(e) => (busy ? e.preventDefault() : open(undefined))}
         >
           <form
+            className="editor"
             onSubmit={(e) => {
               e.preventDefault();
               void write(new FormData(e.currentTarget));
             }}
           >
-            <div className="line">
+            <header className="flex">
               <button
                 type="button"
                 aria-label="Close"
                 disabled={busy}
                 onClick={() => open(undefined)}
               >
-                ×
+                <Icon name="close" />
               </button>
-              <h3>{draft ? "Edit" : "Add"} transaction</h3>
-              <button className="action" disabled={busy}>
+              <h3 className="grow">{draft ? "Edit" : "Add"} transaction</h3>
+              <button className="green" disabled={busy}>
                 Save
               </button>
-            </div>
-            <select
-              aria-label="Type"
-              value={kind}
-              onChange={(e) => type(e.target.value)}
-            >
-              {["EXPENSE", "INCOME", "TRANSFER"].map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
+            </header>
             <Amount
+              busy={busy}
+              expense={kind === "EXPENSE"}
               initial={
                 draft ? (Number(draft.amount_minor) / 100).toFixed(2) : ""
               }
             />
-            <label>
-              Wallet
-              <select name="wallet" defaultValue={draft?.wallet_id || from}>
+            <button
+              type="button"
+              className="row"
+              onClick={() => {
+                setTab(kind);
+                popup("Select category");
+              }}
+            >
+              <Badge name={kind === "TRANSFER" ? "Transfer" : category} />
+              <b className="grow">
+                {kind === "TRANSFER" ? "Transfer" : category}
+              </b>
+              ›
+            </button>
+            <label className="row">
+              <Icon name="note" />
+              <input
+                name="notes"
+                aria-label="Note"
+                placeholder="Note"
+                maxLength={200}
+                defaultValue={draft?.notes}
+              />
+            </label>
+            <label className="row">
+              <Icon name="calendar" />{" "}
+              <input
+                aria-label="Date"
+                name="date"
+                type="date"
+                required
+                defaultValue={
+                  draft?.effective_date ||
+                  (today().startsWith(month) ? today() : month + "-01")
+                }
+              />
+            </label>
+            <label className="row">
+              <Icon name="wallet" />
+              {kind === "TRANSFER" ? "From" : ""}
+              <select
+                aria-label="Wallet"
+                name="wallet"
+                defaultValue={draft?.wallet_id || from}
+              >
                 {options}
               </select>
             </label>
             {kind === "TRANSFER" ? (
-              <label>
-                Destination
+              <label className="row">
+                <Icon name="wallet" />
+                To
                 <select
                   name="destination"
                   defaultValue={
@@ -693,44 +819,12 @@ export default function Page() {
                   {options}
                 </select>
               </label>
-            ) : (
-              <label>
-                Category
-                <select
-                  key={kind}
-                  name="category"
-                  defaultValue={
-                    draft?.kind === kind ? draft.category || "" : ""
-                  }
-                >
-                  {(kind === "EXPENSE" ? expenses : incomes).map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <input
-              aria-label="Date"
-              name="date"
-              type="date"
-              required
-              defaultValue={
-                draft?.effective_date ||
-                (today().startsWith(month) ? today() : month + "-01")
-              }
-            />
-            <input
-              name="notes"
-              aria-label="Note"
-              placeholder="Note"
-              maxLength={200}
-              defaultValue={draft?.notes}
-            />
+            ) : null}
             {notice && <p role="alert">{notice}</p>}
             {draft && (
               <button
                 type="button"
-                className="red"
+                className="wide red"
                 disabled={busy}
                 onClick={() => {
                   if (confirm("Void this transaction?")) void write(null);
@@ -740,6 +834,133 @@ export default function Page() {
               </button>
             )}
           </form>
+        </dialog>
+      )}
+
+      {panel && (
+        <dialog
+          ref={(d) => {
+            if (d && !d.open) d.showModal();
+          }}
+          onCancel={() => popup("")}
+        >
+          <header className="flex">
+            <button aria-label="Close" onClick={() => popup("")}>
+              <Icon name="close" />
+            </button>
+            <h3 className="grow">
+              {panel === "Report"
+                ? monthTitle
+                : panel === "Search"
+                  ? "Search " + wallet.name
+                  : panel}
+            </h3>
+          </header>
+          {panel === "My wallets" ? (
+            overview
+          ) : panel === "Options" ? (
+            settings
+          ) : panel === "Search" ? (
+            <>
+              <input
+                autoFocus
+                placeholder="Category, note or date"
+                aria-label="Search entries"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+              {entries(shown)}
+            </>
+          ) : panel === "Report" ? (
+            <>
+              <div className="pair">
+                Wallet<b>{wallet.name}</b>
+              </div>
+              <div className="pair">
+                Income<b>{php(income)}</b>
+              </div>
+              {chart}
+              <div className="pair">
+                Income less expenses<b>{php(income - total)}</b>
+              </div>
+              <div className="muted">Internal transfers excluded</div>
+            </>
+          ) : panel === "Monthly limit" ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void budget(
+                  limit,
+                  String(new FormData(e.currentTarget).get("cap")),
+                );
+              }}
+            >
+              <label className="row">
+                {limit}
+                <input
+                  name="cap"
+                  required
+                  pattern="[0-9]{1,10}([.][0-9]{1,2})?"
+                  inputMode="decimal"
+                  placeholder="PHP monthly limit"
+                  defaultValue={
+                    (Number(
+                      data.budgets.find(
+                        (b) =>
+                          b.category === limit && b.start.startsWith(month),
+                      )?.amount_minor,
+                    ) || 0) / 100 || ""
+                  }
+                />
+              </label>
+              {notice && <p role="alert">{notice}</p>}
+              <button className="wide" disabled={busy}>
+                Save
+              </button>
+            </form>
+          ) : (
+            <>
+              <div className="tabs">
+                {["EXPENSE", "INCOME", "TRANSFER"].map((k) => (
+                  <button
+                    key={k}
+                    className={tab === k ? "on" : ""}
+                    onClick={() => setTab(k)}
+                  >
+                    {k}
+                  </button>
+                ))}
+              </div>
+              {(tab === "EXPENSE"
+                ? expenses
+                : tab === "INCOME"
+                  ? incomes
+                  : ["Transfer"]
+              ).map((c, i) => (
+                <div key={c}>
+                  {tab === "EXPENSE" && (i === 0 || i === 3) && (
+                    <div className="muted">
+                      {i ? "More categories" : "Frequently used"}
+                    </div>
+                  )}
+                  <button
+                    className="row"
+                    onClick={() => {
+                      choose(c);
+                      type(tab);
+                      popup("");
+                    }}
+                  >
+                    <Badge name={c} />
+                    <b className="grow">{c}</b>
+                    {kind === tab && (tab === "TRANSFER" || category === c)
+                      ? "✓"
+                      : "›"}
+                  </button>
+                </div>
+              ))}
+            </>
+          )}
         </dialog>
       )}
     </div>
