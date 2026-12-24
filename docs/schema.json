@@ -1,0 +1,158 @@
+{
+  "Meta": [
+    "schema_version",
+    "owner_id",
+    "currency",
+    "timezone",
+    "ledger_version",
+    "updated_at"
+  ],
+  "Wallets": [
+    "id",
+    "owner_id",
+    "name",
+    "type",
+    "currency",
+    "credit_limit_minor?",
+    "statement_day?",
+    "due_day?",
+    "statement_balance_minor?",
+    "icon",
+    "color",
+    "include_net_worth",
+    "status",
+    "revision"
+  ],
+  "Accounts": [
+    "id",
+    "owner_id",
+    "class",
+    "wallet_id?",
+    "category_id?",
+    "currency",
+    "status"
+  ],
+  "Categories": [
+    "id",
+    "parent_id?",
+    "name",
+    "kind",
+    "icon",
+    "color",
+    "status",
+    "revision"
+  ],
+  "Transactions": [
+    "id",
+    "revision",
+    "kind",
+    "effective_date",
+    "occurred_at?",
+    "currency",
+    "merchant?",
+    "notes?",
+    "original_id?",
+    "status",
+    "source",
+    "import_id?",
+    "created_at"
+  ],
+  "Postings": [
+    "id",
+    "transaction_id",
+    "revision",
+    "account_id",
+    "amount_minor",
+    "currency",
+    "line_no",
+    "original_posting_id?"
+  ],
+  "Tags": [
+    "id",
+    "name",
+    "status"
+  ],
+  "TransactionTags": [
+    "transaction_id",
+    "revision",
+    "tag_id"
+  ],
+  "Budgets": [
+    "id",
+    "category_id?",
+    "wallet_id?",
+    "period_start",
+    "period_end_exclusive",
+    "limit_minor",
+    "warning_pct",
+    "revision"
+  ],
+  "RecurringRules": [
+    "id",
+    "template_json",
+    "frequency",
+    "interval",
+    "start_date",
+    "end_date?",
+    "anchor_day?",
+    "lead_days",
+    "mode",
+    "status",
+    "revision"
+  ],
+  "Occurrences": [
+    "id",
+    "rule_id",
+    "due_date",
+    "status",
+    "transaction_id?",
+    "revision"
+  ],
+  "Reconciliations": [
+    "id",
+    "wallet_id",
+    "as_of",
+    "expected_minor",
+    "actual_minor",
+    "adjustment_id?",
+    "status"
+  ],
+  "Imports": [
+    "id",
+    "source",
+    "file_hash",
+    "status",
+    "row_count",
+    "created_at"
+  ],
+  "ImportRows": [
+    "import_id",
+    "row_no",
+    "source_id?",
+    "fingerprint",
+    "transaction_id?",
+    "status"
+  ],
+  "Requests": [
+    "idempotency_key",
+    "request_hash",
+    "resource_id",
+    "result_revision",
+    "created_at"
+  ],
+  "AuditLog": [
+    "id",
+    "entity_type",
+    "entity_id",
+    "revision",
+    "action",
+    "actor_id",
+    "timestamp",
+    "checksum"
+  ],
+  "Settings": [
+    "key",
+    "value_json",
+    "revision"
+  ]
+}

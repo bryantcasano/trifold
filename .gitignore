@@ -1,0 +1,12 @@
+node_modules/
+.next/
+__pycache__/
+.venv/
+.env*
+*.log
+*.tsbuildinfo
+*.sqlite*
+*.db
+credentials*.json
+service-account*.json
+next-env.d.ts
