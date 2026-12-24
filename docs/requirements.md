@@ -1,5 +1,3 @@
-[Canonical Google Doc](https://docs.google.com/document/d/1oLApz27jnKkc9shHwg0vjczHh3HS6Neqkpgu7n80zz8)
-
 # Trifold
 
 Personal finance   /   Requirements and architecture   /   v1.0
@@ -202,7 +200,7 @@ Scheduling — Separate June 30 at 23:59 Manila from July 1 at midnight. Test le
 
 Resilience — Retry identical requests, reject stale edits and conflicting keys, interrupt transfers, simulate quota failures, detect tampering, import a statement twice and retain legitimate repeated purchases. Verify formula safety, unauthorized access denial, restored IDs and totals, stale summary suppression and alert deduplication.
 
-Delivery — Use a private trifold monorepo with frontend (trifold-web), backend (trifold-api), docs and scripts. Start with a local, synthetic ledger for entry and balance tests. Before real data, require owner authentication, the restricted Sheets adapter, serialized writes, independent backups and recovery tests. Keep deployment and alerts off during development.
+Delivery — Use the trifold monorepo with frontend (trifold-web), backend (trifold-api), docs and scripts. Start with a local, synthetic ledger for entry and balance tests. Before real data, require owner authentication, the restricted Sheets adapter, serialized writes, independent backups and recovery tests. Keep deployment and alerts off during development.
 
 Development snapshot v0.1 — The local Next.js and FastAPI demo supports wallet selection, monthly history, search, income, expenses, transfers, revisions and voids. Data resets when the API restarts. Four API tests and a production build passed. A test through the Next.js proxy confirmed a ₱185 expense changed GCash from ₱4,500 to ₱4,315. The blank workbook and schema.json define 17 tabs. No production ledger, authentication or deployment is active.
 

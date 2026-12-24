@@ -1,0 +1,7 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+  "python.testing.unittestEnabled": true,
+  "python.testing.unittestArgs": ["-v", "-s", "backend", "-p", "test*.py"],
+  "typescript.tsdk": "frontend/node_modules/typescript/lib",
+  "files.watcherExclude": {"**/.next/**":true, "**/.venv/**":true, "**/node_modules/**":true}
+}

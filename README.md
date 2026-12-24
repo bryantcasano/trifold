@@ -2,49 +2,27 @@
 
 ![Trifold](brand/trifold.png)
 
-Personal finance, in PHP and Asia/Manila. Local development snapshot 0.1.
+Personal finance in PHP, Asia/Manila. Version 0.2 is for local evaluation with synthetic data. Run a single API worker and keep both ports on loopback.
 
-Use synthetic data only. No authentication or durable storage is configured. The FastAPI repository resets on restart. Use one worker on loopback. Do not expose this build publicly.
+## macOS and VS Code
 
-## Run
+Open this repository root. Press Shift + Command + B to start. [Workspace guide](START-HERE.md) covers setup and debugging. The equivalent terminal command is `bash scripts/local.sh start`. Use Node 24 and Python 3.12. Open http://127.0.0.1:3000 and http://127.0.0.1:8000/docs. Stop both servers with Control + C.
 
-Tested with Python 3.12 and Node 24. Run from the project root on Linux or macOS.
+- `bash scripts/local.sh test` runs API tests against synthetic data.
+- `bash scripts/local.sh verify` adds a production build and a demo-only HTTP smoke test. Stop both servers first.
+- `bash scripts/local.sh setup` reinstalls dependencies and runs tests.
 
-```sh
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r backend/requirements.txt
-(cd backend && python -m unittest -v)
-(cd frontend && npm ci && npm run build)
-python scripts/smoke.py
-```
+## Local modes
 
-The smoke test needs both ports free and stops the servers after the check.
+Demo is the default. Transactions and budget limits reset on API restart. [Google setup](docs/google-local.md) enables owner-only login and a separate, initially blank workbook. Google integration has simulated coverage and requires a real-account acceptance test. No production deployment or financial imports.
 
-Terminal 1
-
-```sh
-source .venv/bin/activate
-cd backend
-python -m uvicorn main:app --host 127.0.0.1 --port 8000
-```
-
-Terminal 2
-
-```sh
-cd frontend
-npm run dev
-```
-
-Open http://127.0.0.1:3000 and http://127.0.0.1:8000/docs. Try changing the wallet, creating a transfer and editing the entry. POST creates an entry. PATCH sends all fields with a quoted revision in If-Match. DELETE voids it. Reuse an Idempotency-Key only when retrying the identical request.
+Try changing wallets and months, entering a transaction using the calculator, editing a monthly category limit and undoing a deletion. In All wallets, transfers have zero net effect. Category spending excludes transfers. The demo uses fixed wallet types and a limited category list.
 
 ## Design and data
 
-- docs/Wallet-Prototype.html is the approved browser prototype. Its custom keypad, gestures and full budget flows remain to be ported.
-- docs/requirements.md mirrors the [Google Doc](https://docs.google.com/document/d/1oLApz27jnKkc9shHwg0vjczHh3HS6Neqkpgu7n80zz8).
-- docs/Trifold-Schema.xlsx is a blank import template. Install openpyxl and run python scripts/template.py to rebuild from docs/schema.json. A trailing question mark identifies a nullable field in JSON only.
+- docs/Wallet-Prototype.html is the approved design reference. The Next.js app is a partial implementation.
+- docs/requirements.md is the original requirements snapshot. The private decision log remains in Drive.
+- docs/Trifold-Schema.xlsx is a blank import template. Install openpyxl and run python scripts/template.py to regenerate it from docs/schema.json. Google mode provisions its own file through the API.
 - brand contains the SVG logo and app icon with PNG previews.
 
-## Before private use
-
-Add Google identity and session checks, wallet creation, schema mapping for UUID account and category records, opening equity, serialized Sheets writes, persistent request records, reconciliation, backup and restore tests. The local adapter uses fixed opening amounts and named category accounts. It does not connect to Drive. Keep the database file private. Never commit financial records or keys.
+Before personal use, validate live Google behavior, implement opening equity and custom wallet onboarding, independent backups, reconciliation, recovery and larger-ledger performance testing. Keep credentials, workbook identifiers and all financial records outside Git.

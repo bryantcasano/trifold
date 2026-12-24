@@ -1,0 +1,26 @@
+{
+  "version":"0.2.0",
+  "configurations":[
+    {
+      "name":"Trifold: Debug API",
+      "type":"debugpy",
+      "request":"launch",
+      "python":"${workspaceFolder}/.venv/bin/python",
+      "module":"uvicorn",
+      "args":["main:app","--no-access-log","--host","127.0.0.1","--port","8000"],
+      "cwd":"${workspaceFolder}/backend",
+      "console":"integratedTerminal"
+    },
+    {
+      "name":"Trifold: Debug Next.js",
+      "type":"node",
+      "request":"launch",
+      "cwd":"${workspaceFolder}/frontend",
+      "program":"${workspaceFolder}/frontend/node_modules/next/dist/bin/next",
+      "args":["dev","--webpack","--hostname","127.0.0.1","--port","3000"],
+      "console":"integratedTerminal",
+      "autoAttachChildProcesses":true
+    }
+  ],
+  "compounds":[{"name":"Trifold: Debug both","configurations":["Trifold: Debug API","Trifold: Debug Next.js"],"stopAll":true}]
+}

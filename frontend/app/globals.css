@@ -1,2 +1,385 @@
-*{box-sizing:border-box}body{margin:0;background:#f0f2f3;color:#182923;font:15px Inter,Arial,sans-serif}.shell{max-width:1320px;margin:28px auto;display:grid;grid-template-columns:240px minmax(0,1fr) 300px;gap:20px;padding:0 18px;align-items:start}main{min-width:0}header,section,aside,dialog{background:white;border-radius:14px;overflow:hidden;margin-bottom:16px;border:1px solid #e6ebe9}aside,#report{padding:20px;position:sticky;top:20px}button,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;background:white;padding:14px 18px}button,input,select{border:0;font:inherit;color:inherit;cursor:pointer;background:white;min-height:44px}button{border-top:1px solid #eff1f1;font-weight:600}button:hover,.active{background:#e6f8f1;color:#06704b}aside button{font-size:13px;padding:14px 6px}.action{background:#008358!important;color:white!important;border-radius:10px;justify-content:center;border:0;padding:12px}small{color:#697672;font-weight:400;display:block;margin:4px 0}aside small{margin:10px 0 24px}h2,h3{margin:3px 0}h4{color:#60716a}.months{display:flex}.months button{justify-content:center;text-transform:uppercase;font-size:13px}.months button:nth-child(2){border-bottom:3px solid #008358;color:#008358}a{display:block;text-align:center;padding:15px;font-weight:bold;color:#008358;text-decoration:none}header input{width:45%;background:#f3f7f6;padding:10px;border-radius:12px}header select{min-height:25px}.grow{flex:1;text-align:left;overflow-wrap:anywhere}strong{font-size:30px}i,.fab{display:grid;place-items:center;border-radius:50%;width:42px;height:42px;font:22px Arial;background:#e8f7f1;color:#008358}.red,p{color:#ce2738}.blue{color:#1367cc}#report .line{padding:16px 0 4px}#report small{margin:12px 0}progress{width:100%;height:10px;accent-color:#008358}dialog{margin:auto;padding:12px;width:min(430px,100%);max-width:100%;overflow:auto}dialog::backdrop{background:#10241f66}form input,form select{width:100%;padding:12px;border-bottom:1px solid #ddd}form label{display:flex;align-items:center;color:#52635d;padding-left:12px}form .line{padding:0}form button{width:auto}input[name=amount]{font-size:28px;text-align:right;color:#008358}.fab,.demo{display:none}
-@media(max-width:950px){.shell{display:block;max-width:600px;margin:0 auto 96px;padding:0}aside{display:none}section,header{border-radius:0;margin-bottom:10px}#report{position:static}.fab{display:grid;position:fixed;bottom:20px;right:20px;width:56px;height:56px;font-size:23px;box-shadow:0 4px 16px #15342833}.demo{display:block;text-align:center;margin:14px}dialog{margin:auto auto 0;border-radius:16px 16px 0 0}}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f0f2f3;
+  color: #182923;
+  font:
+    15px Inter,
+    Arial,
+    sans-serif;
+}
+.shell {
+  max-width: 1320px;
+  margin: 28px auto;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 300px;
+  gap: 20px;
+  padding: 0 18px;
+  align-items: start;
+}
+main {
+  min-width: 0;
+}
+header,
+section,
+aside,
+dialog {
+  background: white;
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 16px;
+  border: 1px solid #e6ebe9;
+}
+aside,
+#report {
+  padding: 20px;
+  position: sticky;
+  top: 20px;
+}
+button,
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  background: white;
+  padding: 14px 18px;
+}
+button,
+input,
+select {
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: white;
+  min-height: 44px;
+}
+button {
+  border-top: 1px solid #eff1f1;
+  font-weight: 600;
+}
+button:hover,
+.active {
+  background: #e6f8f1;
+  color: #06704b;
+}
+aside button {
+  font-size: 13px;
+  padding: 14px 6px;
+}
+.action {
+  background: #008358 !important;
+  color: white !important;
+  border-radius: 10px;
+  justify-content: center;
+  border: 0;
+  padding: 12px;
+}
+small {
+  color: #697672;
+  font-weight: 400;
+  display: block;
+  margin: 4px 0;
+}
+aside small {
+  margin: 10px 0 24px;
+}
+h2,
+h3 {
+  margin: 3px 0;
+}
+h4 {
+  color: #60716a;
+}
+.months {
+  display: flex;
+}
+.months button {
+  justify-content: center;
+  text-transform: uppercase;
+  font-size: 13px;
+}
+.months button:nth-child(2) {
+  border-bottom: 3px solid #008358;
+  color: #008358;
+}
+a {
+  display: block;
+  text-align: center;
+  padding: 15px;
+  font-weight: bold;
+  color: #008358;
+  text-decoration: none;
+}
+header input {
+  width: 45%;
+  background: #f3f7f6;
+  padding: 10px;
+  border-radius: 12px;
+}
+header select {
+  min-height: 25px;
+}
+.grow {
+  flex: 1;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+strong {
+  font-size: 30px;
+}
+i,
+.fab {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  font: 22px Arial;
+  background: #e8f7f1;
+  color: #008358;
+}
+.red,
+p {
+  color: #ce2738;
+}
+.blue {
+  color: #1367cc;
+}
+#report .line {
+  padding: 16px 0 4px;
+}
+#report small {
+  margin: 12px 0;
+}
+progress {
+  width: 100%;
+  height: 10px;
+  accent-color: #008358;
+}
+dialog {
+  margin: auto;
+  padding: 12px;
+  width: min(430px, 100%);
+  max-width: 100%;
+  overflow: auto;
+}
+dialog::backdrop {
+  background: #10241f66;
+}
+form input,
+form select {
+  width: 100%;
+  padding: 12px;
+  border-bottom: 1px solid #ddd;
+}
+form label {
+  display: flex;
+  align-items: center;
+  color: #52635d;
+  padding-left: 12px;
+}
+form .line {
+  padding: 0;
+}
+form button {
+  width: auto;
+}
+input[name="amount"] {
+  font-size: 28px;
+  text-align: right;
+  color: #008358;
+}
+.fab,
+.demo {
+  display: none;
+}
+@media (max-width: 950px) {
+  .shell {
+    display: block;
+    max-width: 600px;
+    margin: 0 auto 96px;
+    padding: 0;
+  }
+  aside {
+    display: none;
+  }
+  section,
+  header {
+    border-radius: 0;
+    margin-bottom: 10px;
+  }
+  #report {
+    position: static;
+  }
+  .fab {
+    display: grid;
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 56px;
+    height: 56px;
+    font-size: 23px;
+    box-shadow: 0 4px 16px #15342833;
+  }
+  .demo {
+    display: block;
+    text-align: center;
+    margin: 14px;
+  }
+  dialog {
+    margin: auto auto 0;
+    border-radius: 16px 16px 0 0;
+  }
+}
+.welcome {
+  max-width: 400px;
+  margin: 12vh auto;
+  padding: 26px;
+}
+.welcome p {
+  color: #465651;
+  line-height: 1.55;
+}
+.welcome h2 {
+  margin-top: 28px;
+}
+.pad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: #eef1f0;
+  gap: 1px;
+}
+.pad button {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  font-size: 19px;
+}
+.pad button:last-child {
+  grid-column: span 3;
+  background: #008358;
+  color: white;
+}
+.limit {
+  padding: 12px 20px;
+  border-top: 1px solid #eee;
+}
+.limit .line {
+  padding: 5px 0;
+}
+.limit input {
+  min-width: 0;
+}
+.limit button {
+  color: #008358;
+}
+nav {
+  display: none;
+}
+.shell.compact {
+  display: block;
+  max-width: 432px;
+  margin: 0 auto 110px;
+  padding: 0;
+}
+.compact aside {
+  display: none;
+}
+.compact #report {
+  position: static;
+}
+.compact nav {
+  display: flex;
+}
+.compact .demo {
+  display: block;
+}
+.compact .fab {
+  display: grid;
+  position: static;
+}
+nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 600px;
+  width: 100%;
+  background: white;
+  box-shadow: 0 -2px 8px #0001;
+  padding: 5px 0 calc(5px + env(safe-area-inset-bottom));
+  align-items: center;
+}
+.compact nav {
+  max-width: 432px;
+}
+nav button {
+  justify-content: center;
+  border: 0;
+  font-size: 12px;
+  padding: 6px 3px;
+  min-width: 0;
+}
+nav .fab {
+  flex: none;
+  position: static;
+  width: 47px;
+  height: 47px;
+  border-radius: 50%;
+  padding: 0;
+  font-size: 22px;
+}
+dialog form > .line {
+  position: sticky;
+  top: 0;
+  background: white;
+}
+button:disabled {
+  opacity: 0.55;
+}
+#report {
+  scroll-margin-top: 12px;
+}
+@media (max-width: 950px) {
+  nav {
+    display: flex;
+  }
+  nav .fab {
+    position: static;
+  }
+  header input {
+    min-width: 0;
+  }
+  dialog {
+    max-height: 95dvh;
+  }
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: minmax(116px, 1fr) 144px minmax(105px, 1fr);
+}
+.tools input {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 1100px) {
+  .tools {
+    grid-template-columns: 1fr 144px;
+  }
+  .tools input:last-child {
+    grid-column: 1/-1;
+  }
+}
+.compact .tools {
+  grid-template-columns: 1fr 144px;
+}
+.compact .tools input:last-child {
+  grid-column: 1/-1;
+}
