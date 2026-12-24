@@ -9,6 +9,16 @@ detect() {
     prefix="$(brew --prefix)"
     export PATH="$prefix/opt/node@24/bin:$prefix/opt/python@3.12/bin:$PATH"
   fi
+  # VS Code tasks may run without the interactive shell's nvm setup.
+  if ! node -e 'process.exit(Number(process.versions.node.split(".")[0])>=22?0:1)' 2>/dev/null || ! command -v npm >/dev/null; then
+    local bin
+    for bin in "${NVM_DIR:-$HOME/.nvm}"/versions/node/v24.*/bin; do
+      if [[ -x "$bin/node" && -x "$bin/npm" ]]; then
+        export PATH="$bin:$PATH"
+      fi
+    done
+  fi
+  export PATH="$PWD/.venv/bin:$PATH"
   py=""
   for exe in python3.12 python3.13 python3; do
     if command -v "$exe" >/dev/null && "$exe" -c 'import sys; assert sys.version_info[:2] in [(3,12),(3,13),(3,14)]' 2>/dev/null; then

@@ -1,0 +1,3 @@
+interface:
+  display_name: "Trifold"
+  short_description: "Develop and verify the local Trifold finance app"

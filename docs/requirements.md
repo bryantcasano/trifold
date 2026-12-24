@@ -2,6 +2,8 @@
 
 Personal finance   /   Requirements and architecture   /   v1.0
 
+> This document describes the target product. See the [current feature summary](../README.md) and [local testing guide](../START-HERE.md) for what you can run today.
+
 ## 1. Product decision
 
 Trifold is a single-user personal finance app for the Philippines. Open Transactions on the selected wallet, with month tabs, a compact balance summary and entries grouped by day. Home answers how much is available, where money went and what is due next.
